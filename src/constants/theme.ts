@@ -68,4 +68,6 @@ export const Spacing = {
 } as const;
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
+/** The web tab bar floats over the top of the screen. */
+export const WebTabBarInset = Platform.OS === 'web' ? 80 : 0;
 export const MaxContentWidth = 800;

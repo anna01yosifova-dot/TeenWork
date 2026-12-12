@@ -1,51 +1,28 @@
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { FlatList, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { FilterChip } from '@/components/home/filter-chip';
-import { JobCard } from '@/components/home/job-card';
-import { SearchBar } from '@/components/home/search-bar';
+import { EmptyState } from '@/components/empty-state';
+import { FilterChip } from '@/components/jobs/filter-chip';
+import { JobCard } from '@/components/jobs/job-card';
+import { SearchBar } from '@/components/jobs/search-bar';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-import {
-  currentUser,
-  employerCategories,
-  jobs,
-  type EmployerCategoryId,
-  type Job,
-} from '@/data/mock-jobs';
+import { BottomTabInset, MaxContentWidth, Spacing, WebTabBarInset } from '@/constants/theme';
+import { currentUser, employerCategories, jobs, type EmployerCategoryId } from '@/data/mock-jobs';
+import { toggleSavedJob, useSavedJobs } from '@/hooks/use-saved-jobs';
 import { useTheme } from '@/hooks/use-theme';
-
-/** The web tab bar floats over the top of the screen. */
-const WebTabBarInset = Platform.OS === 'web' ? 80 : 0;
-
-function matchesSearch(job: Job, query: string) {
-  const q = query.trim().toLowerCase();
-  if (!q) return true;
-  return [job.title, job.employer, job.location].some((field) => field.toLowerCase().includes(q));
-}
+import { defaultFilters, filterJobs } from '@/utils/job-filters';
 
 export default function HomeScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const savedIds = useSavedJobs();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<EmployerCategoryId>('all');
-  const [savedIds, setSavedIds] = useState<Set<string>>(() => new Set());
 
-  const visibleJobs = jobs.filter(
-    (job) => (category === 'all' || job.category === category) && matchesSearch(job, query),
-  );
-
-  const toggleSave = (id: string) => {
-    setSavedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
+  const visibleJobs = filterJobs(jobs, query, { ...defaultFilters, category });
 
   const header = (
     <View style={styles.header}>
@@ -106,11 +83,16 @@ export default function HomeScreen() {
         data={visibleJobs}
         keyExtractor={(job) => job.id}
         renderItem={({ item }) => (
-          <JobCard job={item} saved={savedIds.has(item.id)} onToggleSave={toggleSave} />
+          <JobCard job={item} saved={savedIds.has(item.id)} onToggleSave={toggleSavedJob} />
         )}
         extraData={savedIds}
         ListHeaderComponent={header}
-        ListEmptyComponent={<EmptyState />}
+        ListEmptyComponent={
+          <EmptyState
+            title="No jobs match yet"
+            message="Try a different search or employer filter."
+          />
+        }
         ItemSeparatorComponent={Separator}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -130,23 +112,6 @@ export default function HomeScreen() {
 
 function Separator() {
   return <View style={styles.separator} />;
-}
-
-function EmptyState() {
-  const theme = useTheme();
-  return (
-    <View style={styles.empty}>
-      <SymbolView
-        name={{ ios: 'magnifyingglass', android: 'search_off', web: 'search_off' }}
-        size={32}
-        tintColor={theme.textSecondary}
-      />
-      <ThemedText type="smallBold">No jobs match yet</ThemedText>
-      <ThemedText type="small" themeColor="textSecondary" style={styles.emptyText}>
-        Try a different search or employer filter.
-      </ThemedText>
-    </View>
-  );
 }
 
 const styles = StyleSheet.create({
@@ -206,13 +171,5 @@ const styles = StyleSheet.create({
   },
   separator: {
     height: Spacing.three,
-  },
-  empty: {
-    alignItems: 'center',
-    gap: Spacing.two,
-    paddingVertical: Spacing.six,
-  },
-  emptyText: {
-    textAlign: 'center',
   },
 });

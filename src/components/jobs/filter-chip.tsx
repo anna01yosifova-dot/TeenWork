@@ -8,11 +8,20 @@ import { useTheme } from '@/hooks/use-theme';
 type FilterChipProps = {
   label: string;
   icon?: SymbolViewProps['name'];
+  trailingIcon?: SymbolViewProps['name'];
   selected: boolean;
   onPress: () => void;
+  accessibilityLabel?: string;
 };
 
-export function FilterChip({ label, icon, selected, onPress }: FilterChipProps) {
+export function FilterChip({
+  label,
+  icon,
+  trailingIcon,
+  selected,
+  onPress,
+  accessibilityLabel,
+}: FilterChipProps) {
   const theme = useTheme();
   const foreground = selected ? theme.onAccent : theme.text;
 
@@ -20,6 +29,7 @@ export function FilterChip({ label, icon, selected, onPress }: FilterChipProps) 
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ selected }}
       style={({ pressed }) => [
         styles.chip,
@@ -30,6 +40,7 @@ export function FilterChip({ label, icon, selected, onPress }: FilterChipProps) 
       <ThemedText type="small" style={{ color: foreground }}>
         {label}
       </ThemedText>
+      {trailingIcon && <SymbolView name={trailingIcon} size={14} tintColor={foreground} />}
     </Pressable>
   );
 }

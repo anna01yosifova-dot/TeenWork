@@ -6,19 +6,12 @@ import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import type { PortfolioProfile, PortfolioStat } from '@/data/mock-portfolio';
 import { useTheme } from '@/hooks/use-theme';
+import { getInitials } from '@/utils/initials';
 
 type ProfileSummaryProps = {
   profile: PortfolioProfile;
   stats: PortfolioStat[];
 };
-
-function getInitials(name: string) {
-  return name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase() ?? '')
-    .join('');
-}
 
 export function ProfileSummary({ profile, stats }: ProfileSummaryProps) {
   const theme = useTheme();

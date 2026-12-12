@@ -6,21 +6,13 @@ import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import type { Job } from '@/data/mock-jobs';
 import { useTheme } from '@/hooks/use-theme';
+import { getInitials } from '@/utils/initials';
 
 type JobCardProps = {
   job: Job;
   saved: boolean;
   onToggleSave: (id: string) => void;
 };
-
-function getInitials(name: string) {
-  return name
-    .replace(/^The\s+/i, '')
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase() ?? '')
-    .join('');
-}
 
 function formatPay(amount: number) {
   return `$${Number.isInteger(amount) ? amount : amount.toFixed(2)}/hr`;

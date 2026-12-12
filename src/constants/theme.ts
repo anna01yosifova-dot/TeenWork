@@ -17,6 +17,11 @@ export const Colors = {
     accent: '#2F6FEB',
     accentSoft: '#E6EEFD',
     onAccent: '#ffffff',
+    success: '#15803D',
+    successSoft: '#DCFCE7',
+    warning: '#B45309',
+    warningSoft: '#FEF3C7',
+    danger: '#DC2626',
   },
   dark: {
     text: '#ffffff',
@@ -27,6 +32,11 @@ export const Colors = {
     accent: '#5B8DEF',
     accentSoft: '#1B2A45',
     onAccent: '#ffffff',
+    success: '#4ADE80',
+    successSoft: '#14301F',
+    warning: '#FBBF24',
+    warningSoft: '#3A2A0A',
+    danger: '#F87171',
   },
 } as const;
 

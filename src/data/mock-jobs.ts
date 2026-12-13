@@ -32,10 +32,6 @@ export type Job = {
   brandColor: string;
 };
 
-export const currentUser = {
-  firstName: 'Alex',
-};
-
 export const employerCategories: EmployerCategory[] = [
   { id: 'all', label: 'All', icon: { ios: 'square.grid.2x2', android: 'apps', web: 'apps' } },
   { id: 'retail', label: 'Retail', icon: { ios: 'bag', android: 'shopping_bag', web: 'shopping_bag' } },

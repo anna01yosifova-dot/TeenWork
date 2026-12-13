@@ -10,14 +10,13 @@ import { PillButton } from '@/components/pill-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
-import { account } from '@/data/mock-account';
 import { jobDetails } from '@/data/mock-job-details';
 import { jobs, type Job } from '@/data/mock-jobs';
 import { connections } from '@/data/mock-network';
-import { markJobApplied, useAppliedJobs } from '@/hooks/use-applied-jobs';
+import { useAppliedJobs } from '@/hooks/use-applied-jobs';
+import { useCurrentStudent } from '@/hooks/use-current-student';
 import { toggleSavedJob, useSavedJobs } from '@/hooks/use-saved-jobs';
 import { useTheme } from '@/hooks/use-theme';
-import { confirmAction } from '@/utils/dialogs';
 import { formatPay } from '@/utils/format';
 import { getInitials, getShortName } from '@/utils/initials';
 
@@ -43,6 +42,7 @@ export default function JobDetailScreen() {
   const insets = useSafeAreaInsets();
   const savedIds = useSavedJobs();
   const appliedIds = useAppliedJobs();
+  const student = useCurrentStudent();
 
   const job = jobs.find((j) => j.id === id);
   const detail = job ? jobDetails[job.id] : undefined;
@@ -64,8 +64,8 @@ export default function JobDetailScreen() {
 
   const saved = savedIds.has(job.id);
   const applied = appliedIds.has(job.id);
-  const tooYoung = account.age < job.minAge;
-  const needsGuardianApproval = account.age < 18;
+  const tooYoung = student.age < job.minAge;
+  const guardian = student.guardian;
   const insider = connections.find((person) => person.organization === job.employer);
   const similarJobs = getSimilarJobs(job);
   const locationText =
@@ -82,16 +82,7 @@ export default function JobDetailScreen() {
     }
   };
 
-  const apply = async () => {
-    const confirmed = await confirmAction({
-      title: `Apply to ${job.title}?`,
-      message: needsGuardianApproval
-        ? `${account.guardian.name} will be asked to approve, then your portfolio will be sent to ${job.employer}.`
-        : `Your portfolio will be sent to ${job.employer}.`,
-      confirmLabel: 'Apply',
-    });
-    if (confirmed) markJobApplied(job.id);
-  };
+  const apply = () => router.push({ pathname: '/apply/[id]', params: { id: job.id } });
 
   return (
     <ThemedView style={styles.container}>
@@ -212,12 +203,16 @@ export default function JobDetailScreen() {
           <BulletList items={detail.requirements} />
           {detail.workPermitRequired && (
             <Notice
-              tone={account.workPermit === 'verified' ? 'success' : 'warning'}
+              tone={student.workPermit === 'verified' ? 'success' : 'warning'}
               icon={{ ios: 'doc.text.fill', android: 'description', web: 'description' }}
               text={
-                account.workPermit === 'verified'
-                  ? 'Work permit required — yours is verified.'
-                  : 'Work permit required — yours is still pending. You can apply, but the employer may ask for it before your first shift.'
+                {
+                  verified: 'Work permit required — yours is verified.',
+                  pending:
+                    'Work permit required — yours is still pending. You can apply, but the employer may ask for it before your first shift.',
+                  'not-started':
+                    'Work permit required. You can apply now and add your permit later in Profile.',
+                }[student.workPermit]
               }
             />
           )}
@@ -242,7 +237,7 @@ export default function JobDetailScreen() {
           </View>
         </Section>
 
-        {needsGuardianApproval && (
+        {guardian && (
           <Notice
             tone="info"
             icon={{
@@ -250,7 +245,7 @@ export default function JobDetailScreen() {
               android: 'family_restroom',
               web: 'family_restroom',
             }}
-            text={`${account.guardian.name} (your ${account.guardian.relation.toLowerCase()}) will be asked to approve your application before it's sent.`}
+            text={`${guardian.name} (your ${guardian.relation.toLowerCase()}) will be asked to approve your application before it's sent.`}
           />
         )}
 
@@ -295,7 +290,7 @@ export default function JobDetailScreen() {
           <PillButton
             label={
               applied
-                ? needsGuardianApproval
+                ? guardian
                   ? 'Applied · Awaiting guardian approval'
                   : 'Application sent'
                 : tooYoung

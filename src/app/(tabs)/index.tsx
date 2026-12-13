@@ -10,7 +10,8 @@ import { SearchBar } from '@/components/jobs/search-bar';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, MaxContentWidth, Spacing, WebTabBarInset } from '@/constants/theme';
-import { currentUser, employerCategories, jobs, type EmployerCategoryId } from '@/data/mock-jobs';
+import { employerCategories, jobs, type EmployerCategoryId } from '@/data/mock-jobs';
+import { useCurrentStudent } from '@/hooks/use-current-student';
 import { toggleSavedJob, useSavedJobs } from '@/hooks/use-saved-jobs';
 import { useTheme } from '@/hooks/use-theme';
 import { defaultFilters, filterJobs } from '@/utils/job-filters';
@@ -18,6 +19,7 @@ import { defaultFilters, filterJobs } from '@/utils/job-filters';
 export default function HomeScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const student = useCurrentStudent();
   const savedIds = useSavedJobs();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<EmployerCategoryId>('all');
@@ -29,7 +31,7 @@ export default function HomeScreen() {
       <View style={styles.greetingRow}>
         <View style={styles.greetingText}>
           <ThemedText type="small" themeColor="textSecondary">
-            Hi, {currentUser.firstName} 👋
+            Hi, {student.firstName} 👋
           </ThemedText>
           <ThemedText style={styles.headline}>Find your next gig</ThemedText>
         </View>

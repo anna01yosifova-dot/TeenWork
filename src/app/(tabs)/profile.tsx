@@ -12,7 +12,6 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, MaxContentWidth, Spacing, WebTabBarInset } from '@/constants/theme';
 import {
-  account,
   jobPreferences,
   notificationSettings,
   visibilityDescriptions,
@@ -20,6 +19,8 @@ import {
   type NotificationSettingId,
   type ProfileVisibility,
 } from '@/data/mock-account';
+import { useCurrentStudent } from '@/hooks/use-current-student';
+import { signOut } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { confirmAction, showMessage } from '@/utils/dialogs';
 import { getInitials } from '@/utils/initials';
@@ -43,6 +44,7 @@ function comingSoon(feature: string) {
 export default function ProfileScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const student = useCurrentStudent();
 
   const [notifications, setNotifications] = useState<Record<NotificationSettingId, boolean>>(
     () =>
@@ -58,10 +60,10 @@ export default function ProfileScreen() {
   const handleLogOut = async () => {
     const confirmed = await confirmAction({
       title: 'Log out?',
-      message: 'You can log back in any time with your email.',
+      message: "Accounts aren't saved yet in this version, so you'll go back to sign-up.",
       confirmLabel: 'Log out',
     });
-    if (confirmed) showMessage('Log out', 'Signing out is not connected yet.');
+    if (confirmed) signOut();
   };
 
   const handleDeactivate = async () => {
@@ -104,16 +106,16 @@ export default function ProfileScreen() {
           <View style={styles.identity}>
             <View style={[styles.avatar, { backgroundColor: theme.accent }]}>
               <ThemedText style={[styles.avatarText, { color: theme.onAccent }]}>
-                {getInitials(account.name)}
+                {getInitials(student.name)}
               </ThemedText>
             </View>
             <View style={styles.identityText}>
-              <ThemedText style={styles.name}>{account.name}</ThemedText>
+              <ThemedText style={styles.name}>{student.name}</ThemedText>
               <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-                {account.email}
+                {student.email}
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary" style={styles.memberSince}>
-                Age {account.age} · Member since {account.memberSince}
+                Age {student.age} · Member since {student.memberSince}
               </ThemedText>
             </View>
           </View>
@@ -145,7 +147,7 @@ export default function ProfileScreen() {
           />
           <SettingsRow
             label="Email & phone"
-            description={account.phone}
+            description={student.phone || 'Add a phone number'}
             icon={{ ios: 'envelope.fill', android: 'mail', web: 'mail' }}
             iconColor={iconColors.teal}
             onPress={comingSoon('Email & phone')}
@@ -160,22 +162,32 @@ export default function ProfileScreen() {
         </SettingsGroup>
 
         <SettingsGroup
-          title="Guardian & verification"
-          footer="Because you're under 18, your guardian approves new job applications and can see which employers you message.">
-          <SettingsRow
-            label="Parent / guardian"
-            description={`${account.guardian.name} · ${account.guardian.relation}`}
-            icon={{ ios: 'figure.2.and.child.holdinghands', android: 'family_restroom', web: 'family_restroom' }}
-            iconColor={iconColors.pink}
-            status={account.guardian.status}
-            onPress={comingSoon('Parent / guardian')}
-          />
+          title={student.guardian ? 'Guardian & verification' : 'Verification'}
+          footer={
+            student.guardian
+              ? "Because you're under 18, your guardian approves new job applications and can see which employers you message."
+              : undefined
+          }>
+          {student.guardian && (
+            <SettingsRow
+              label="Parent / guardian"
+              description={`${student.guardian.name} · ${student.guardian.relation}`}
+              icon={{
+                ios: 'figure.2.and.child.holdinghands',
+                android: 'family_restroom',
+                web: 'family_restroom',
+              }}
+              iconColor={iconColors.pink}
+              status={student.guardian.status}
+              onPress={comingSoon('Parent / guardian')}
+            />
+          )}
           <SettingsRow
             label="ID verification"
             description="Confirms your age for employers"
             icon={{ ios: 'person.text.rectangle.fill', android: 'badge', web: 'badge' }}
             iconColor={iconColors.green}
-            status={account.idVerification}
+            status={student.idVerification}
             onPress={comingSoon('ID verification')}
           />
           <SettingsRow
@@ -183,7 +195,7 @@ export default function ProfileScreen() {
             description="Required for some jobs in your area"
             icon={{ ios: 'doc.text.fill', android: 'description', web: 'description' }}
             iconColor={iconColors.orange}
-            status={account.workPermit}
+            status={student.workPermit}
             onPress={comingSoon('Work permit')}
           />
         </SettingsGroup>

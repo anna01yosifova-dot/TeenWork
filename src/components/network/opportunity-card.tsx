@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -9,6 +10,7 @@ import { Spacing } from '@/constants/theme';
 import type { Job } from '@/data/mock-jobs';
 import type { NetworkOpportunity, Person } from '@/data/mock-network';
 import { useTheme } from '@/hooks/use-theme';
+import { formatPay } from '@/utils/format';
 import { getInitials, getShortName } from '@/utils/initials';
 
 type OpportunityCardProps = {
@@ -50,24 +52,30 @@ export function OpportunityCard({
         {opportunity.note}
       </ThemedText>
 
-      <ThemedView type="background" style={styles.job}>
-        <View style={[styles.logo, { backgroundColor: job.brandColor }]}>
-          <ThemedText type="smallBold" style={styles.logoText}>
-            {getInitials(job.employer)}
+      <Pressable
+        onPress={() => router.push({ pathname: '/job/[id]', params: { id: job.id } })}
+        accessibilityRole="button"
+        accessibilityLabel={`View ${job.title} at ${job.employer}`}
+        style={({ pressed }) => pressed && styles.pressed}>
+        <ThemedView type="background" style={styles.job}>
+          <View style={[styles.logo, { backgroundColor: job.brandColor }]}>
+            <ThemedText type="smallBold" style={styles.logoText}>
+              {getInitials(job.employer)}
+            </ThemedText>
+          </View>
+          <View style={styles.jobText}>
+            <ThemedText type="smallBold" numberOfLines={1}>
+              {job.title}
+            </ThemedText>
+            <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+              {job.employer} · {job.location}
+            </ThemedText>
+          </View>
+          <ThemedText type="smallBold" style={{ color: theme.accent }}>
+            {formatPay(job.payPerHour)}
           </ThemedText>
-        </View>
-        <View style={styles.jobText}>
-          <ThemedText type="smallBold" numberOfLines={1}>
-            {job.title}
-          </ThemedText>
-          <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-            {job.employer} · {job.location}
-          </ThemedText>
-        </View>
-        <ThemedText type="smallBold" style={{ color: theme.accent }}>
-          ${job.payPerHour}/hr
-        </ThemedText>
-      </ThemedView>
+        </ThemedView>
+      </Pressable>
 
       <View style={styles.actions}>
         <PillButton

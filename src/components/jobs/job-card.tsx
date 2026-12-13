@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -5,7 +6,9 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import type { Job } from '@/data/mock-jobs';
+import { useAppliedJobs } from '@/hooks/use-applied-jobs';
 import { useTheme } from '@/hooks/use-theme';
+import { formatPay } from '@/utils/format';
 import { getInitials } from '@/utils/initials';
 
 type JobCardProps = {
@@ -13,10 +16,6 @@ type JobCardProps = {
   saved: boolean;
   onToggleSave: (id: string) => void;
 };
-
-function formatPay(amount: number) {
-  return `$${Number.isInteger(amount) ? amount : amount.toFixed(2)}/hr`;
-}
 
 function formatPosted(daysAgo: number) {
   if (daysAgo === 0) return 'Today';
@@ -26,71 +25,79 @@ function formatPosted(daysAgo: number) {
 
 export function JobCard({ job, saved, onToggleSave }: JobCardProps) {
   const theme = useTheme();
+  const applied = useAppliedJobs().has(job.id);
   const isNew = job.postedDaysAgo <= 1;
   const locationText =
     job.distanceKm === null ? job.location : `${job.location} · ${job.distanceKm} km`;
 
   return (
-    <ThemedView type="backgroundElement" style={styles.card}>
-      <View style={styles.header}>
-        <View style={[styles.avatar, { backgroundColor: job.brandColor }]}>
-          <ThemedText type="smallBold" style={styles.avatarText}>
-            {getInitials(job.employer)}
-          </ThemedText>
+    <Pressable
+      onPress={() => router.push({ pathname: '/job/[id]', params: { id: job.id } })}
+      accessibilityRole="button"
+      accessibilityLabel={`${job.title} at ${job.employer}, ${formatPay(job.payPerHour)}`}
+      style={({ pressed }) => pressed && styles.cardPressed}>
+      <ThemedView type="backgroundElement" style={styles.card}>
+        <View style={styles.header}>
+          <View style={[styles.avatar, { backgroundColor: job.brandColor }]}>
+            <ThemedText type="smallBold" style={styles.avatarText}>
+              {getInitials(job.employer)}
+            </ThemedText>
+          </View>
+
+          <View style={styles.headerText}>
+            <ThemedText type="default" style={styles.title} numberOfLines={1}>
+              {job.title}
+            </ThemedText>
+            <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+              {job.employer}
+            </ThemedText>
+          </View>
+
+          <Pressable
+            onPress={() => onToggleSave(job.id)}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={saved ? `Unsave ${job.title}` : `Save ${job.title}`}
+            accessibilityState={{ selected: saved }}
+            style={({ pressed }) => pressed && styles.pressed}>
+            <SymbolView
+              name={
+                saved
+                  ? { ios: 'bookmark.fill', android: 'bookmark_added', web: 'bookmark_added' }
+                  : { ios: 'bookmark', android: 'bookmark', web: 'bookmark' }
+              }
+              size={22}
+              tintColor={saved ? theme.accent : theme.textSecondary}
+            />
+          </Pressable>
         </View>
 
-        <View style={styles.headerText}>
-          <ThemedText type="default" style={styles.title} numberOfLines={1}>
-            {job.title}
-          </ThemedText>
-          <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-            {job.employer}
-          </ThemedText>
-        </View>
-
-        <Pressable
-          onPress={() => onToggleSave(job.id)}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel={saved ? `Unsave ${job.title}` : `Save ${job.title}`}
-          accessibilityState={{ selected: saved }}
-          style={({ pressed }) => pressed && styles.pressed}>
-          <SymbolView
-            name={
-              saved
-                ? { ios: 'bookmark.fill', android: 'bookmark_added', web: 'bookmark_added' }
-                : { ios: 'bookmark', android: 'bookmark', web: 'bookmark' }
-            }
-            size={22}
-            tintColor={saved ? theme.accent : theme.textSecondary}
+        <View style={styles.metaRow}>
+          <MetaItem
+            icon={{ ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' }}
+            text={locationText}
           />
-        </Pressable>
-      </View>
-
-      <View style={styles.metaRow}>
-        <MetaItem
-          icon={{ ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' }}
-          text={locationText}
-        />
-        <MetaItem
-          icon={{ ios: 'clock', android: 'schedule', web: 'schedule' }}
-          text={formatPosted(job.postedDaysAgo)}
-        />
-      </View>
-
-      <View style={styles.footer}>
-        <View style={styles.tags}>
-          {isNew && <Tag label="New" highlighted />}
-          {job.schedule.map((s) => (
-            <Tag key={s} label={s} />
-          ))}
-          <Tag label={`${job.minAge}+`} />
+          <MetaItem
+            icon={{ ios: 'clock', android: 'schedule', web: 'schedule' }}
+            text={formatPosted(job.postedDaysAgo)}
+          />
         </View>
-        <ThemedText type="smallBold" style={{ color: theme.accent }}>
-          {formatPay(job.payPerHour)}
-        </ThemedText>
-      </View>
-    </ThemedView>
+
+        <View style={styles.footer}>
+          <View style={styles.tags}>
+            {applied && <Tag label="Applied" highlighted />}
+            {isNew && !applied && <Tag label="New" highlighted />}
+            {job.schedule.map((s) => (
+              <Tag key={s} label={s} />
+            ))}
+            <Tag label={`${job.minAge}+`} />
+          </View>
+          <ThemedText type="smallBold" style={{ color: theme.accent }}>
+            {formatPay(job.payPerHour)}
+          </ThemedText>
+        </View>
+      </ThemedView>
+    </Pressable>
   );
 }
 
@@ -152,6 +159,9 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.6,
+  },
+  cardPressed: {
+    opacity: 0.85,
   },
   metaRow: {
     flexDirection: 'row',
